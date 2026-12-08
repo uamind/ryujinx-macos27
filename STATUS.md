@@ -1,6 +1,6 @@
 # STATUS — Ryujinx macOS 27 arm64
 
-- 更新：**2026-12-08 10:02**（决定性验证通过 · 已实装「源码载荷 + 补丁 coreclr」包）
+- 更新：**2026-12-08 16:5x**（合并上游 `12f681a` 并重建实装 · 版本 `1.4.5+12f681a`）
 - 位置：本文件原在 `~/Works/temp`，2026-12-07 迁到 **`~/Works/ryujinx-macos27`**；文内历史路径 `/Users/crymang/Works/temp/...` 等价于本仓库根
 - **当前 `/Applications/Ryujinx.app` = 源码载荷（345 程序集）+ 补丁 coreclr（`a0c5436d…`），181 MB，launcher 布局，实测 TotK 跑满 20 分钟零崩溃（§2.9）**
 - 上一版结论（官方裁剪载荷 + 补丁）因 TotK 9:19 客机崩已作废并回滚，原因已定案：**是裁剪载荷，不是补丁**
@@ -188,6 +188,36 @@ codesign -d --entitlements :- "$APP/Contents/Resources/dotnet/dotnet" \
 
 **已知瑕疵（cosmetic）**：payload 是早期默认参数 publish 的，`AssemblyInformationalVersion` = `1.0.0-dirty+6639e2d…`，而 `Info.plist` 是 `1.4.0`。功能无影响；若要一致需以 `-p:Version=1.4.0 -p:SourceRevisionId=6639e2d` 重新 publish（**重编会作废本次 20 分钟验证，故未做**）。
 
+## 2.10 合并上游 `12f681a` 并重建（2026-12-08 16:5x）
+
+**动机**：上游 master 已从我们的基线 `6639e2d` 前进到 `12f681a`「Move Kernel and Services to Ryujinx.Horizon (#214)」（新增 tag `Canary-1.4.5`）。Gitea 仓库只读公开，`git fetch` 无需凭据。
+
+**操作**：
+```bash
+git -C build/t4/Ryujinx stash push -u          # 保住 net11 + 探针改动
+git -C build/t4/Ryujinx merge --ff-only origin/master   # 6639e2d → 12f681a
+git -C build/t4/Ryujinx stash pop              # 无冲突
+```
+
+**重建**：`dotnet publish -c Release -r osx-arm64 --self-contained -p:PublishSingleFile=false -p:PublishTrimmed=false -p:Version=1.4.5 -p:SourceRevisionId=12f681a` → 372 项；换入补丁 coreclr（`a0c5436d…`）→ `scripts/build-source-patched-app.sh` 组装 → 179 MB → 装入 `/Applications`。
+
+**注意**：`dotnet publish` 不带 `-o` 时会在输出目录里额外生成 `publish/` 子目录（单文件版，174 MB），组装脚本会把它一起拷进 bundle（体积从 179 MB 涨到 353 MB）。**组装前必须 `rm -rf <publish-dir>/publish`**。
+
+**验证**：
+| 项 | 结果 |
+|---|---|
+| `codesign --verify --deep --strict` | rc=0 |
+| `CFBundleVersion` / Long | `1.4.5` / `1.4.5+12f681a` |
+| coreclr sha256 | `a0c5436d…`（补丁版） |
+| payload apphost entitlements | 8 项含 `hypervisor` |
+| 启动 | 20 s 存活、窗口 `120,100 1600x988`、0 新 `.ips`、0 错误 |
+| 进游戏（TotK v1.0.0，hv on） | **180 s 存活**、`Loading as XCI` + `LoadShaders: 3913`、**0 新 `.ips`** |
+| 日志版本串 | `Ryujinx_1.4.5+12f681a_…`（version 戳一并修好，不再是 `1.0.0-dirty`） |
+
+**补丁集仍适用**：`patches/ryujinx-net11.patch` 与 `patches/ryujinx-exitprobe.patch` 对新基线 `git apply --check` 均 rc=0。
+
+**备份**：`~/Ryujinx.app.bak-src-1.4.0-20261208-165228`（替换前的 1.4.0 包，175 MB）。
+
 ## 3. 稳定性口径（按 W1 结论 + W2 验收，务必照此表述）
 
 - **运行期**：零 `EXC_GUARD`、零新 `.ips`（按 pid 归属）。覆盖：W2 四轮（A launcher 29:19 / M1 launcher+MK8DX 28:03（**hv off**）/ M2B 单文件 21:17 被叫停 / B 作废）+ 修签名后的 **hv on + TOTK 3:21（无 Denied、0 新 .ips）** + 历史两轮 20 min + W1 三轮 900 / 721 / 723 s。
@@ -226,6 +256,14 @@ codesign -d --entitlements :- "$APP/Contents/Resources/dotnet/dotnet" \
 | `xcrun --find debugserver` | **72** | `xcrun: error: unable to find utility "debugserver"` |
 
 用户当时需跑的 3 条命令（**已于 2026-12-06 执行完毕**）：`sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer` / `sudo xcodebuild -license accept` / `sudo xcodebuild -runFirstLaunch`。
+
+## 6.5 窗口控件：最大化状态下失效（2026-12-08 定位）
+
+- 现象：窗口无法拖动缩放、左上角红绿灯点了没反应。
+- 定位：`Config.json` 的 `window_startup.window_maximized = true` 让窗口还原为 `0,30,2560x1410`（正好铺满可见区域，四边全贴屏幕边界 → 无可拖边框）；且该状态下窗口不持有 key 状态（红绿灯灰色、鼠标点击被吞）。
+- 对照：同样配置下，未打补丁的单文件 1.4.0 包红绿灯为彩色；差异来自 launcher 布局（进程实际可执行文件 `Contents/Resources/app/Ryujinx` ≠ `CFBundleExecutable`）。
+- 已缓解：默认窗口化（1600×960 @120,100），实测可缩放（AX 改尺寸 1600→1280 成功）、按钮可用（AXPress 最小化生效）。
+- 详见 `reports/runtime/WINDOW-CONTROLS-2026-12-08.md`。
 
 ## 7. 已知缺陷（补丁版仍在）
 
