@@ -1,0 +1,23 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-05 09:53:21.066 E  kernel[0:a0059] ERROR: [dotnet:31940] EXC_GUARD AST: type=0x1 flavor=0x5 target=0x6 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:53:21.066 E  kernel[0:a0059] ERROR: [dotnet:31940] FATAL exception: type=0xc reason=0x17 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:55:00.357 E  kernel[0:a1c63] ERROR: [probe_guard:34172] EXC_GUARD AST: type=0x1 flavor=0x5 target=0x6 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:55:00.357 E  kernel[0:a1c63] ERROR: [probe_guard:34172] FATAL exception: type=0xc reason=0x17 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:55:01.704 E  kernel[0:a1601] ERROR: [probe_guard:34197] EXC_GUARD AST: type=0x1 flavor=0x5 target=0x6 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:55:01.704 E  kernel[0:a1601] ERROR: [probe_guard:34197] FATAL exception: type=0xc reason=0x17 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:55:02.745 E  kernel[0:a1601] ERROR: [probe_guard:34219] EXC_GUARD AST: type=0x1 flavor=0x5 target=0xf code=0x200000050000000f subcode=0x0
+2026-12-05 09:55:02.745 E  kernel[0:a1601] ERROR: [probe_guard:34219] FATAL exception: type=0xc reason=0x17 code=0x200000050000000f subcode=0x0
+2026-12-05 09:55:45.511 E  kernel[0:a2faf] ERROR: [probe_guard:35307] EXC_GUARD AST: type=0x1 flavor=0x5 target=0x6 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:55:45.511 E  kernel[0:a2faf] ERROR: [probe_guard:35307] FATAL exception: type=0xc reason=0x17 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:56:45.390 E  kernel[0:a34d6] ERROR: [probe_suspend:36630] EXC_GUARD AST: type=0x1 flavor=0x5 target=0x6 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:56:45.390 E  kernel[0:a34d6] ERROR: [probe_suspend:36630] FATAL exception: type=0xc reason=0x17 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:58:00.688 E  kernel[0:a4e98] ERROR: [probe_suspend:39497] EXC_GUARD AST: type=0x1 flavor=0x5 target=0x6 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:58:00.688 E  kernel[0:a4e98] ERROR: [probe_suspend:39497] FATAL exception: type=0xc reason=0x17 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:58:18.518 E  kernel[0:a52ab] ERROR: [pg_gta:39949] EXC_GUARD AST: type=0x1 flavor=0x5 target=0x6 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:58:18.518 E  kernel[0:a52ab] ERROR: [pg_gta:39949] FATAL exception: type=0xc reason=0x17 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:58:20.622 E  kernel[0:a5354] ERROR: [pg_hv:40008] EXC_GUARD AST: type=0x1 flavor=0x5 target=0x6 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:58:20.622 E  kernel[0:a5354] ERROR: [pg_hv:40008] FATAL exception: type=0xc reason=0x17 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:58:34.548 E  kernel[0:a5675] ERROR: [pg_gta:40370] EXC_GUARD AST: type=0x1 flavor=0x5 target=0x6 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:58:34.548 E  kernel[0:a5675] ERROR: [pg_gta:40370] FATAL exception: type=0xc reason=0x17 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:58:34.604 E  kernel[0:a5688] ERROR: [pg_hv:40377] EXC_GUARD AST: type=0x1 flavor=0x5 target=0x6 code=0x2000000500000006 subcode=0x0
+2026-12-05 09:58:34.604 E  kernel[0:a5688] ERROR: [pg_hv:40377] FATAL exception: type=0xc reason=0x17 code=0x2000000500000006 subcode=0x0

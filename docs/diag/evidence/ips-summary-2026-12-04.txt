@@ -1,0 +1,15 @@
+# dotnet .ips 摘要（Retired 目录，2026-12-04）
+# 字段: file | exception.type | subtype | 崩溃线程名 | faultingThread | 崩溃线程栈头部
+dotnet-2026-12-04-182239.000.ips | EXC_CRASH | - | - | ft=0 | __pthread_kill <- pthread_kill <- abort <- PROCAbort <- TerminateProcess
+dotnet-2026-12-04-182257.000.ips | EXC_CRASH | - | - | ft=0 | __pthread_kill <- pthread_kill <- abort <- PROCAbort <- TerminateProcess
+dotnet-2026-12-04-182259.000.ips | EXC_CRASH | - | - | ft=0 | __pthread_kill <- pthread_kill <- abort <- PROCAbort <- TerminateProcess
+dotnet-2026-12-04-182527.ips | EXC_CRASH | - | - | ft=0 | __pthread_kill <- pthread_kill <- abort <- PROCAbort <- TerminateProcess
+dotnet-2026-12-04-205854.ips | EXC_CRASH | - | GUI.RenderThread | ft=64 | __pthread_kill <- pthread_kill <- abort <- PROCAbort <- TerminateProcess
+dotnet-2026-12-04-210007.ips | EXC_CRASH | - | GUI.RenderThread | ft=66 | __pthread_kill <- pthread_kill <- abort <- PROCAbort <- TerminateProcess
+dotnet-2026-12-04-210216.ips | EXC_CRASH | - | GUI.RenderThread | ft=67 | __pthread_kill <- pthread_kill <- abort <- PROCAbort <- TerminateProcess
+dotnet-2026-12-04-212254.ips | EXC_GUARD | GUARD_TYPE_MACH_PORT | - | ft=1 | mach_msg2_trap <- mach_msg2_internal <- thread_set_state <- MachExceptionInfo::RestoreState(unsigned int) <- SEHExceptionThread(void*)
+dotnet-2026-12-04-212425.ips | EXC_CRASH | - | - | ft=7 | __pthread_kill <- pthread_kill <- abort <- PROCAbort <- TerminateProcess
+dotnet-2026-12-04-212554.ips | EXC_GUARD | GUARD_TYPE_MACH_PORT | - | ft=1 | mach_msg2_trap <- mach_msg2_internal <- thread_set_state <- MachExceptionInfo::RestoreState(unsigned int) <- SEHExceptionThread(void*)
+dotnet-2026-12-04-212710.ips | EXC_GUARD | GUARD_TYPE_MACH_PORT | - | ft=1 | mach_msg2_trap <- mach_msg2_internal <- thread_set_state <- MachExceptionInfo::RestoreState(unsigned int) <- SEHExceptionThread(void*)
+dotnet-2026-12-04-212812.ips | EXC_CRASH | - | - | ft=0 | __pthread_kill <- pthread_kill <- abort <- PROCAbort <- TerminateProcess
+dotnet-2026-12-04-213431.ips | EXC_GUARD | GUARD_TYPE_MACH_PORT | - | ft=1 | mach_msg2_trap <- mach_msg2_internal <- thread_set_state <- MachExceptionInfo::RestoreState(unsigned int) <- SEHExceptionThread(void*)

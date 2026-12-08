@@ -1,0 +1,15 @@
+/Users/crymang/Works/temp/docs/diag/dotnet-repro/bin/Release/net11.0/repro
+/Users/crymang/Works/temp/docs/diag/dotnet-repro/bin/Release/net11.0/repro.deps.json
+/Users/crymang/Works/temp/docs/diag/dotnet-repro/bin/Release/net11.0/repro.runtimeconfig.json
+/Users/crymang/Works/temp/docs/diag/dotnet-repro/bin/Release/net11.0/repro.dll
+/Users/crymang/Works/temp/docs/diag/dotnet-repro/bin/Release/net11.0/repro.pdb
+/Users/crymang/Works/temp/docs/diag/dotnet-repro/obj/Release/net11.0/Repro.GeneratedMSBuildEditorConfig.editorconfig
+/Users/crymang/Works/temp/docs/diag/dotnet-repro/obj/Release/net11.0/Repro.AssemblyInfoInputs.cache
+/Users/crymang/Works/temp/docs/diag/dotnet-repro/obj/Release/net11.0/Repro.AssemblyInfo.cs
+/Users/crymang/Works/temp/docs/diag/dotnet-repro/obj/Release/net11.0/Repro.csproj.CoreCompileInputs.cache
+/Users/crymang/Works/temp/docs/diag/dotnet-repro/obj/Release/net11.0/repro.dll
+/Users/crymang/Works/temp/docs/diag/dotnet-repro/obj/Release/net11.0/refint/repro.dll
+/Users/crymang/Works/temp/docs/diag/dotnet-repro/obj/Release/net11.0/repro.pdb
+/Users/crymang/Works/temp/docs/diag/dotnet-repro/obj/Release/net11.0/Repro.genruntimeconfig.cache
+/Users/crymang/Works/temp/docs/diag/dotnet-repro/obj/Release/net11.0/ref/repro.dll
+/Users/crymang/Works/temp/docs/diag/dotnet-repro/obj/Release/net11.0/Repro.csproj.Up2Date

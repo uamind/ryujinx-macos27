@@ -1,0 +1,48 @@
+libcoreclr.dylib: /Applications/Ryujinx.app/Contents/Resources/dotnet/shared/Microsoft.NETCore.App/11.0.0/libcoreclr.dylib
+
+== MachExceptionInfo::RestoreState(unsigned int) 反汇编 ==
+Disassembly of section __TEXT,__text:
+
+0000000000371f9c <__ZN17MachExceptionInfo12RestoreStateEj>:
+  371f9c: a9bd6ffc     	stp	x28, x27, [sp, #-0x30]!
+  371fa0: a9014ff4     	stp	x20, x19, [sp, #0x10]
+  371fa4: a9027bfd     	stp	x29, x30, [sp, #0x20]
+  371fa8: 910083fd     	add	x29, sp, #0x20
+  371fac: d11043ff     	sub	sp, sp, #0x410
+  371fb0: aa0103f3     	mov	x19, x1
+  371fb4: aa0003f4     	mov	x20, x0
+  371fb8: f0000428     	adrp	x8, 0x3f8000 <STUB_PRECODE_NUM_THUNKS_PER_MAPPING+0x3f7d56>
+  371fbc: f9404508     	ldr	x8, [x8, #0x88]
+  371fc0: f9400108     	ldr	x8, [x8]
+  371fc4: f81d83a8     	stur	x8, [x29, #-0x28]
+  371fc8: 91006002     	add	x2, x0, #0x18
+  371fcc: aa0103e0     	mov	x0, x1
+  371fd0: 528000c1     	mov	w1, #0x6                ; =6
+  371fd4: 52800883     	mov	w3, #0x44               ; =68
+  371fd8: 94003107     	bl	0x37e3f4 <STUB_PRECODE_NUM_THUNKS_PER_MAPPING+0x37e14a>
+  371fdc: 35000300     	cbnz	w0, 0x37203c <__ZN17MachExceptionInfo12RestoreStateEj+0xa0>
+  371fe0: 9104c282     	add	x2, x20, #0x130
+  371fe4: aa1303e0     	mov	x0, x19
+  371fe8: 52800221     	mov	w1, #0x11               ; =17
+  371fec: 52801083     	mov	w3, #0x84               ; =132
+  371ff0: 94003101     	bl	0x37e3f4 <STUB_PRECODE_NUM_THUNKS_PER_MAPPING+0x37e14a>
+  371ff4: 350002a0     	cbnz	w0, 0x372048 <__ZN17MachExceptionInfo12RestoreStateEj+0xac>
+  371ff8: 910d0282     	add	x2, x20, #0x340
+  371ffc: aa1303e0     	mov	x0, x19
+  372000: 528001e1     	mov	w1, #0xf                ; =15
+  372004: 52801043     	mov	w3, #0x82               ; =130
+  372008: 940030fb     	bl	0x37e3f4 <STUB_PRECODE_NUM_THUNKS_PER_MAPPING+0x37e14a>
+  37200c: 35000240     	cbnz	w0, 0x372054 <__ZN17MachExceptionInfo12RestoreStateEj+0xb8>
+
+== SEHExceptionThread 中 RestoreState 的唯一调用点 ==
+136:  371968: 9400018d     	bl	0x371f9c <__ZN17MachExceptionInfo12RestoreStateEj>
+
+== 消息分类（msgh_id 判据）==
+IsSetThreadRequest       : msgh_id == 1
+IsForwardExceptionRequest: msgh_id == 2
+IsExceptionNotification  : (msgh_id - 0x965) < 3  => 2405/2406/2407 (mach_exception_raise*)
+
+== 导入表（mach_port_guard 是否存在）==
+_thread_set_exception_ports
+_thread_set_state
+(bundle 内所有 dylib 的 mach_port_guard 导入: 无)

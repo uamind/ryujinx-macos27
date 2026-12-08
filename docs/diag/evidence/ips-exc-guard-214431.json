@@ -1,0 +1,197 @@
+{
+  "procPath": "/Applications/Ryujinx.app/Contents/Resources/dotnet/dotnet",
+  "pid": 20759,
+  "parentProc": "launchd",
+  "faultingThread": 1,
+  "exception": {
+    "port": 6,
+    "codes": "0x0000000009c00006, 0x0000000000000000",
+    "guardId": 0,
+    "message": " THREAD_SET_STATE on mach port 6 (guarded with 0x0000000000000000)",
+    "subtype": "GUARD_TYPE_MACH_PORT",
+    "violations": [
+      "THREAD_SET_STATE"
+    ],
+    "type": "EXC_GUARD",
+    "rawCodes": [
+      163577862,
+      0
+    ]
+  },
+  "termination": {
+    "namespace": "GUARD",
+    "flags": 2,
+    "code": 2305843030688530438
+  },
+  "codeSigningID": "com.microsoft.dotnet.dotnet",
+  "codeSigningTeamID": "",
+  "codeSigningFlags": 570490885,
+  "sip": "disabled",
+  "threads": {
+    "triggered": true,
+    "id": 134434,
+    "threadState": {
+      "x": [
+        {
+          "value": 0
+        },
+        {
+          "value": 8589934595,
+          "objc-selector": "vationDelay"
+        },
+        {
+          "value": 1340029801747
+        },
+        {
+          "value": 825746117622787
+        },
+        {
+          "value": 15479062134784
+        },
+        {
+          "value": 825746117361664
+        },
+        {
+          "value": 44
+        },
+        {
+          "value": 0
+        },
+        {
+          "value": 78
+        },
+        {
+          "value": 16387
+        },
+        {
+          "value": 5356
+        },
+        {
+          "value": 0
+        },
+        {
+          "value": 2405
+        },
+        {
+          "value": 0
+        },
+        {
+          "value": 2563
+        },
+        {
+          "value": 0
+        },
+        {
+          "value": 18446744073709551569
+        },
+        {
+          "value": 8269885792
+        },
+        {
+          "value": 0
+        },
+        {
+          "value": 0
+        },
+        {
+          "value": 44
+        },
+        {
+          "value": 825746117361664
+        },
+        {
+          "value": 15479062134784
+        },
+        {
+          "value": 825746117622787
+        },
+        {
+          "value": 8589934595,
+          "objc-selector": "vationDelay"
+        },
+        {
+          "value": 6170353144
+        },
+        {
+          "value": 1340029801747
+        },
+        {
+          "value": 18446744073709550527
+        },
+        {
+          "value": 8462887200,
+          "symbolLocation": 0,
+          "symbol": "mach_task_self_"
+        }
+      ],
+      "flavor": "ARM_THREAD_STATE64",
+      "lr": {
+        "value": 6630340964
+      },
+      "cpsr": {
+        "value": 2147487744
+      },
+      "fp": {
+        "value": 6170353120
+      },
+      "sp": {
+        "value": 6170353040
+      },
+      "esr": {
+        "value": 1442840704,
+        "description": "(Syscall)"
+      },
+      "pc": {
+        "value": 6630263840,
+        "matchesCrashFrame": 1
+      },
+      "far": {
+        "value": 0
+      }
+    },
+    "frames": [
+      {
+        "imageOffset": 3104,
+        "symbol": "mach_msg2_trap",
+        "symbolLocation": 8,
+        "imageIndex": 19
+      },
+      {
+        "imageOffset": 80228,
+        "symbol": "mach_msg2_internal",
+        "symbolLocation": 76,
+        "imageIndex": 19
+      },
+      {
+        "imageOffset": 202668,
+        "symbol": "thread_set_state",
+        "symbolLocation": 256,
+        "imageIndex": 19
+      },
+      {
+        "imageOffset": 3612636,
+        "symbol": "MachExceptionInfo::RestoreState(unsigned int)",
+        "symbolLocation": 64,
+        "imageIndex": 3
+      },
+      {
+        "imageOffset": 3610988,
+        "symbol": "SEHExceptionThread(void*)",
+        "symbolLocation": 520,
+        "imageIndex": 3
+      },
+      {
+        "imageOffset": 27876,
+        "symbol": "_pthread_start",
+        "symbolLocation": 136,
+        "imageIndex": 25
+      },
+      {
+        "imageOffset": 7376,
+        "symbol": "thread_start",
+        "symbolLocation": 8,
+        "imageIndex": 25
+      }
+    ]
+  }
+}
