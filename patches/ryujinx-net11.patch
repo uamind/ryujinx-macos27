@@ -1,0 +1,50 @@
+diff --git a/Directory.Build.props b/Directory.Build.props
+index b80d1a8..6c8249e 100644
+--- a/Directory.Build.props
++++ b/Directory.Build.props
+@@ -1,6 +1,6 @@
+ <Project>
+   <PropertyGroup>
+-    <TargetFramework>net10.0</TargetFramework>
++    <TargetFramework>net11.0</TargetFramework>
+     <LangVersion>preview</LangVersion>
+     <DebugType Condition="'$(Configuration)'=='Release'">none</DebugType>
+   </PropertyGroup>
+diff --git a/global.json b/global.json
+index f365c8c..e26c590 100644
+--- a/global.json
++++ b/global.json
+@@ -1,6 +1,6 @@
+ {
+   "sdk": {
+-    "version": "10.0.301",
++    "version": "11.0.100",
+     "rollForward": "latestFeature"
+   }
+ }
+diff --git a/src/Ryujinx.Audio.Backends.Apple/Ryujinx.Audio.Backends.Apple.csproj b/src/Ryujinx.Audio.Backends.Apple/Ryujinx.Audio.Backends.Apple.csproj
+index c27fdee..825aa76 100644
+--- a/src/Ryujinx.Audio.Backends.Apple/Ryujinx.Audio.Backends.Apple.csproj
++++ b/src/Ryujinx.Audio.Backends.Apple/Ryujinx.Audio.Backends.Apple.csproj
+@@ -1,7 +1,7 @@
+ <Project Sdk="Microsoft.NET.Sdk">
+ 
+   <PropertyGroup>
+-    <TargetFramework>net10.0</TargetFramework>
++    <TargetFramework>net11.0</TargetFramework>
+     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+   </PropertyGroup>
+ 
+diff --git a/src/Ryujinx.Graphics.RenderDocApi/Ryujinx.Graphics.RenderDocApi.csproj b/src/Ryujinx.Graphics.RenderDocApi/Ryujinx.Graphics.RenderDocApi.csproj
+index 29c1d81..00162fc 100644
+--- a/src/Ryujinx.Graphics.RenderDocApi/Ryujinx.Graphics.RenderDocApi.csproj
++++ b/src/Ryujinx.Graphics.RenderDocApi/Ryujinx.Graphics.RenderDocApi.csproj
+@@ -1,7 +1,7 @@
+ ﻿<Project Sdk="Microsoft.NET.Sdk">
+ 
+     <PropertyGroup>
+-        <TargetFramework>net10.0</TargetFramework>
++        <TargetFramework>net11.0</TargetFramework>
+         <ImplicitUsings>disable</ImplicitUsings>
+         <Nullable>enable</Nullable>
+         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

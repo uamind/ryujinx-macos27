@@ -1,0 +1,153 @@
+diff -ruN a/src/coreclr/pal/src/exception/machexception.cpp b/src/coreclr/pal/src/exception/machexception.cpp
+--- a/src/coreclr/pal/src/exception/machexception.cpp	2026-12-05 11:52:03.849877000 +0800
++++ b/src/coreclr/pal/src/exception/machexception.cpp	2026-12-05 12:07:12.557823476 +0800
+@@ -121,6 +121,26 @@
+     }
+ };
+ 
++// Handshake between the exception thread and the faulting thread on the forward-exception path.
++// The exception thread records the forwarded exception and then acks; the faulting thread waits
++// for the ack before restarting its own context.  The context restore must happen on the faulting
++// thread itself: thread_set_state() on a thread whose exception this process no longer holds is
++// refused by macOS >= 26 with EXC_GUARD / kGUARD_EXC_THREAD_SET_STATE, which kills the process.
++void CorUnix::CPalThread::SetForwardExceptionAck()
++{
++    __atomic_store_n(&m_forwardExceptionAck, 1, __ATOMIC_RELEASE);
++}
++
++void CorUnix::CPalThread::WaitForForwardExceptionAck()
++{
++    while (__atomic_load_n(&m_forwardExceptionAck, __ATOMIC_ACQUIRE) == 0)
++    {
++        sched_yield();
++    }
++
++    __atomic_store_n(&m_forwardExceptionAck, 0, __ATOMIC_RELAXED);
++}
++
+ enum MachExceptionMode
+ {
+     // special value to indicate we've not initialized yet
+@@ -434,11 +454,22 @@
+     MachMessage sSendMessage;
+     sSendMessage.SendForwardException(s_ExceptionPort, pMachExceptionInfo, pThread);
+ 
+-    // Spin wait until this thread is hijacked by the exception thread
+-    while (TRUE)
+-    {
+-        sched_yield();
+-    }
++    // Wait until the exception thread has recorded the forwarded exception.  Restarting before
++    // that would let the re-raised fault reach the exception thread while it is still unrecorded
++    // and be hijacked again, which would loop forever.
++    pThread->WaitForForwardExceptionAck();
++
++    // Restart the original fault in this thread.  The kernel captured this context when the
++    // thread entered the exception, so this is a restart of the original fault.  It must not be
++    // done by the exception thread with thread_set_state(): macOS >= 26 only allows that while
++    // the target thread is still suspended by the kernel's exception delivery, and kills the
++    // process with EXC_GUARD / kGUARD_EXC_THREAD_SET_STATE once it is not.
++    __asan_handle_no_return();
++#if defined(HOST_ARM64)
++    RestoreCompleteContext(pContext, pExRecord);
++#else
++    RtlRestoreContext(pContext, pExRecord);
++#endif
+ }
+ 
+ extern "C" void PAL_DispatchExceptionWrapper();
+@@ -1142,9 +1173,36 @@
+                 {
+                     if (feList.Current->Thread == thread)
+                     {
+-                        bool isSameException = feList.Current->ExceptionType == exceptionType;
+                         feFound = true;
+ 
++#if defined(HOST_ARM64)
++                        // A forwarded thread restarts itself by executing RestoreCompleteContext, an
++                        // undefined instruction that carries the captured CONTEXT in x0.  Apply that
++                        // CONTEXT now: this thread is still suspended by the kernel for the exception
++                        // being handled here, which is the only window in which macOS >= 26 accepts
++                        // thread_set_state().  CONTEXT_SetThreadContextOnPort restores the thread and
++                        // NEON state only -- the debug state is deliberately not written back (nothing
++                        // changed it since the fault, and this restart ends in a re-raised fault).
++                        // The forwarded entry is kept in the list so that the re-raised fault is
++                        // matched against it (and answered with KERN_FAILURE).
++                        {
++                            MachExceptionInfo restartInfo(thread, sMessage);
++
++                            if (arm_thread_state64_get_pc_fptr(restartInfo.ThreadState) == (void*)RestoreCompleteContext)
++                            {
++                                CONTEXT *pRestartContext = (CONTEXT *)restartInfo.ThreadState.__x[0];
++                                machret = CONTEXT_SetThreadContextOnPort(thread, pRestartContext);
++                                CHECK_MACH("CONTEXT_SetThreadContextOnPort", machret);
++
++                                NONPAL_TRACE("RestartCompleteContext thread %08x port %08x\n", thread, sMessage.GetRemotePort());
++                                sReplyOrForward.ReplyToNotification(sMessage, KERN_SUCCESS);
++                                break;
++                            }
++                        }
++#endif // HOST_ARM64
++
++                        bool isSameException = feList.Current->ExceptionType == exceptionType;
++
+                         // Locate the record of previously installed handlers that the target thread keeps.
+                         CThreadMachExceptionHandlers *pHandlers = feList.Current->PalThread->GetSavedMachHandlers();
+ 
+@@ -1207,9 +1265,11 @@
+             machret = SuspendMachThread(thread);
+             CHECK_MACH("SuspendMachThread", machret);
+ 
+-            // Set the context back to the original faulting state.
++            // The faulting thread restores the original context itself once it observes the ack
++            // below.  Doing it from here would call thread_set_state() on a thread whose exception
++            // this process no longer holds, which macOS >= 26 refuses with
++            // EXC_GUARD / kGUARD_EXC_THREAD_SET_STATE (process killed).
+             MachExceptionInfo *pExceptionInfo = sMessage.GetExceptionInfo();
+-            pExceptionInfo->RestoreState(thread);
+ 
+             // Allocate an forwarded exception entry
+             ForwardedException *pfe = (ForwardedException *)malloc(sizeof(ForwardedException));
+@@ -1224,7 +1284,11 @@
+             pfe->PalThread = sMessage.GetPalThread();
+             feList.Add(pfe);
+ 
+-            // Now let the thread run at the original exception context to restart the exception
++            // The entry is recorded, so the faulting thread may restart the original fault.
++            pfe->PalThread->SetForwardExceptionAck();
++
++            // Now let the thread run; it restores its own context and re-raises the fault, which
++            // is then matched against the entry recorded above.
+             NONPAL_TRACE("ForwardExceptionRequest resuming thread %08x exception type %08x\n", thread, pfe->ExceptionType);
+             machret = thread_resume(thread);
+             CHECK_MACH("thread_resume", machret);
+diff -ruN a/src/coreclr/pal/src/include/pal/thread.hpp b/src/coreclr/pal/src/include/pal/thread.hpp
+--- a/src/coreclr/pal/src/include/pal/thread.hpp	2026-12-05 11:52:03.854268000 +0800
++++ b/src/coreclr/pal/src/include/pal/thread.hpp	2026-12-05 11:52:03.918686365 +0800
+@@ -235,6 +235,12 @@
+         // exceptions to be sent down the C++ exception chain.
+         int m_hardwareExceptionHolderCount;
+ 
++#if HAVE_MACH_EXCEPTIONS
++        // Set by the exception thread once a forwarded exception has been recorded for this
++        // thread.  The faulting thread waits for it before restarting its original context.
++        int m_forwardExceptionAck = 0;
++#endif // HAVE_MACH_EXCEPTIONS
++
+         //
+         // Start info
+         //
+@@ -624,6 +630,13 @@
+         {
+             return &m_sMachExceptionHandlers;
+         }
++
++        // Handshake for the forward-exception path (see PAL_DispatchException): the exception
++        // thread records the forwarded exception and acks, the faulting thread waits for the ack
++        // and then restarts its own context.
++        void SetForwardExceptionAck();
++
++        void WaitForForwardExceptionAck();
+ #endif // HAVE_MACH_EXCEPTIONS
+     };
+ 

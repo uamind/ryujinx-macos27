@@ -1,0 +1,80 @@
+diff -ruN a/src/coreclr/pal/src/exception/machexception.cpp b/src/coreclr/pal/src/exception/machexception.cpp
+--- a/src/coreclr/pal/src/exception/machexception.cpp	2026-12-05 11:52:03.879047000 +0800
++++ b/src/coreclr/pal/src/exception/machexception.cpp	2026-12-05 12:07:12.558406062 +0800
+@@ -43,6 +43,7 @@
+ #include <dlfcn.h>
+ #include <mach-o/loader.h>
+ #include <sys/mman.h>
++#include <signal.h>
+ 
+ using namespace CorUnix;
+ 
+@@ -121,6 +122,29 @@
+     }
+ };
+ 
++// Maps a Mach exception type to the POSIX signal it would have raised if the kernel had delivered
++// it to the process instead of to the CoreCLR exception port.  Used by the forward-exception path
++// to terminate deliberately when the faulting thread's context cannot be restored.
++static int GetSignalForMachException(exception_type_t exceptionType)
++{
++    switch (exceptionType)
++    {
++    case EXC_BAD_ACCESS:
++        return SIGSEGV;
++    case EXC_BAD_INSTRUCTION:
++        return SIGILL;
++    case EXC_ARITHMETIC:
++        return SIGFPE;
++    case EXC_BREAKPOINT:
++    case EXC_SOFTWARE:
++        return SIGTRAP;
++    case EXC_EMULATION:
++        return SIGILL;
++    default:
++        return SIGABRT;
++    }
++}
++
+ enum MachExceptionMode
+ {
+     // special value to indicate we've not initialized yet
+@@ -1203,31 +1227,14 @@
+ 
+             NONPAL_TRACE("ForwardExceptionRequest for thread %08x\n", thread);
+ 
+-            // Suspend the faulting thread.
+-            machret = SuspendMachThread(thread);
+-            CHECK_MACH("SuspendMachThread", machret);
+-
+-            // Set the context back to the original faulting state.
++            // macOS >= 26 only allows thread_set_state() while the target thread is still suspended
++            // by the kernel's exception delivery.  The forward path runs after the notification has
++            // been replied to, so the call is refused with EXC_GUARD / kGUARD_EXC_THREAD_SET_STATE
++            // and the process is killed before it can return.  Without restoring the faulting thread's context the original
++            // fault cannot be re-raised, so terminate deliberately, with the signal that matches
++            // the Mach exception, instead of hanging or being killed without diagnostics.
+             MachExceptionInfo *pExceptionInfo = sMessage.GetExceptionInfo();
+-            pExceptionInfo->RestoreState(thread);
+-
+-            // Allocate an forwarded exception entry
+-            ForwardedException *pfe = (ForwardedException *)malloc(sizeof(ForwardedException));
+-            if (pfe == NULL)
+-            {
+-                NONPAL_RETAIL_ASSERT("Exception thread ran out of memory to track forwarded exception notifications");
+-            }
+-
+-            // Save the forwarded exception entry away for the restarted exception message
+-            pfe->Thread = thread;
+-            pfe->ExceptionType = pExceptionInfo->ExceptionType;
+-            pfe->PalThread = sMessage.GetPalThread();
+-            feList.Add(pfe);
+-
+-            // Now let the thread run at the original exception context to restart the exception
+-            NONPAL_TRACE("ForwardExceptionRequest resuming thread %08x exception type %08x\n", thread, pfe->ExceptionType);
+-            machret = thread_resume(thread);
+-            CHECK_MACH("thread_resume", machret);
++            PROCAbort(GetSignalForMachException(pExceptionInfo->ExceptionType));
+         }
+         else
+         {

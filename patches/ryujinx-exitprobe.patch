@@ -1,0 +1,801 @@
+diff --git a/src/Ryujinx/Program.cs b/src/Ryujinx/Program.cs
+index 1bd68fa..999a871 100644
+--- a/src/Ryujinx/Program.cs
++++ b/src/Ryujinx/Program.cs
+@@ -192,7 +192,15 @@ namespace Ryujinx.Ava
+                 .Register<FontAwesomeIconProvider>()
+                 .Register<MaterialDesignIconProvider>();
+ 
+-            return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
++            // F4 exit-origin probe (W1). Gated by RYUJINX_EXIT_PROBE=1: with the
++            // variable unset this is a single static bool check, no file, no handler.
++            ExitProbe.Initialize(args);
++
++            int exitCode = BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
++
++            ExitProbe.OnAvaloniaLifetimeReturned(exitCode);
++
++            return exitCode;
+         }
+ 
+         public static AppBuilder BuildAvaloniaApp() =>
+@@ -252,7 +260,12 @@ namespace Ryujinx.Ava
+                 => ProcessUnhandledException(sender, e.ExceptionObject as Exception, e.IsTerminating);
+             TaskScheduler.UnobservedTaskException += (sender, e)
+                 => ProcessUnhandledException(sender, e.Exception, false);
+-            AppDomain.CurrentDomain.ProcessExit += (_, _) => Exit();
++            AppDomain.CurrentDomain.ProcessExit += (_, _) =>
++            {
++                // Probe first (no-op unless RYUJINX_EXIT_PROBE=1), then the real teardown.
++                ExitProbe.OnProcessExit();
++                Exit();
++            };
+ 
+             // Setup base data directory.
+             AppDataManager.Initialize(CommandLineState.BaseDirPathArg);
+diff --git a/src/Ryujinx/UI/RyujinxApp.axaml.cs b/src/Ryujinx/UI/RyujinxApp.axaml.cs
+index 7e9b39c..716f9fc 100644
+--- a/src/Ryujinx/UI/RyujinxApp.axaml.cs
++++ b/src/Ryujinx/UI/RyujinxApp.axaml.cs
+@@ -77,6 +77,12 @@ namespace Ryujinx.Ava
+             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+             {
+                 desktop.MainWindow = new MainWindow();
++
++                // F4 exit-origin probe (W1): ShutdownRequested / Exit / MainWindow.Closing
++                // (+ its CloseReason), key input and a frontmost-application timeline. Both
++                // calls return immediately unless RYUJINX_EXIT_PROBE=1.
++                ExitProbe.AttachToLifetime(desktop);
++                ExitProbe.AttachToWindow(desktop.MainWindow);
+             }
+ 
+             base.OnFrameworkInitializationCompleted();
+diff --git a/src/Ryujinx/UI/Helpers/ExitProbe.cs b/src/Ryujinx/UI/Helpers/ExitProbe.cs
+new file mode 100644
+index 0000000..1429d94
+--- /dev/null
++++ b/src/Ryujinx/UI/Helpers/ExitProbe.cs
+@@ -0,0 +1,743 @@
++using Avalonia.Controls;
++using Avalonia.Controls.ApplicationLifetimes;
++using Avalonia.Input;
++using Avalonia.Threading;
++using System;
++using System.Collections.Generic;
++using System.Diagnostics;
++using System.Globalization;
++using System.IO;
++using System.Runtime.InteropServices;
++using System.Text;
++using System.Threading;
++
++namespace Ryujinx.Ava.UI.Helpers
++{
++    /// <summary>
++    /// F4 exit-origin probe (W1).
++    ///
++    /// Records who initiates a Ryujinx shutdown: a POSIX signal, an
++    /// AppKit/AppleEvent terminate, an Avalonia window close (with its
++    /// CloseReason) or a plain ProcessExit -- together with the managed and the
++    /// Objective-C stack at that moment, plus a frontmost-application timeline.
++    ///
++    /// Everything here is gated by RYUJINX_EXIT_PROBE=1. With the variable
++    /// absent the cost is one static bool read per call site; the first call also
++    /// runs trivial type init (three small allocations: the gate object, the
++    /// signal list and the stopwatch). No handler is registered, no thread is
++    /// started and no file is created. Every probe entry point swallows its own
++    /// exceptions -- the probe must never be able to influence the shutdown path
++    /// it is measuring.
++    ///
++    /// Log destination: RYUJINX_EXIT_PROBE_LOG when set, otherwise
++    /// ~/Library/Logs/Ryujinx/exitprobe.log. One line per event, ISO8601
++    /// timestamp first, flushed immediately so a graceful exit cannot lose it.
++    /// </summary>
++    internal static class ExitProbe
++    {
++        private const string EnableVariable = "RYUJINX_EXIT_PROBE";
++        private const string LogPathVariable = "RYUJINX_EXIT_PROBE_LOG";
++        private const int MaxFieldChars = 4000;
++        private const int WatchIntervalMs = 2000;
++        private const int HeartbeatEveryTicks = 15; // 15 * 2 s = 30 s
++
++        private static readonly object Gate = new();
++        private static readonly List<PosixSignalRegistration> Signals = [];
++        private static readonly Stopwatch Clock = new();
++
++        private static StreamWriter _writer;
++        private static string _logPath;
++        private static bool _enabled;
++        private static bool _objcBroken;
++        private static bool _watchStarted;
++        private static int _watchQueued;
++        private static int _processId;
++        private static long _lineCount;
++
++        private static string _lastFrontmost = "<none>";
++        private static int _lastFrontmostPid = -1;
++
++        // ------------------------------------------------------------------ api ---
++
++        /// <summary>True when RYUJINX_EXIT_PROBE asked for the probe.</summary>
++        public static bool Enabled => _enabled;
++
++        /// <summary>
++        /// Registers the signal handlers and opens the log. Call once from
++        /// Program.Main, before BuildAvaloniaApp().StartWithClassicDesktopLifetime().
++        /// </summary>
++        public static void Initialize(string[] args = null)
++        {
++            if (_enabled)
++            {
++                return;
++            }
++
++            try
++            {
++                if (!IsEnabledValue(Environment.GetEnvironmentVariable(EnableVariable)))
++                {
++                    return;
++                }
++
++                _enabled = true;
++                _processId = Environment.ProcessId;
++                Clock.Start();
++
++                Log("probe.init",
++                    $"pid={_processId} exe=\"{Environment.ProcessPath}\" argv=\"{JoinArgs(args)}\" " +
++                    $"log=\"{ResolveLogPath()}\" framework=\"{RuntimeInformation.FrameworkDescription}\" " +
++                    $"os=\"{RuntimeInformation.OSDescription}\" arch={RuntimeInformation.ProcessArchitecture} " +
++                    $"home=\"{Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)}\" " +
++                    $"started_at=\"{DateTimeOffset.Now:yyyy-MM-ddTHH:mm:ss.fffzzz}\"");
++
++                RegisterSignalHandlers();
++                StartFrontmostWatch();
++            }
++            catch
++            {
++                // A probe that throws is worse than no probe.
++            }
++        }
++
++        /// <summary>
++        /// Hooks the Avalonia desktop lifetime (ShutdownRequested / Exit) and,
++        /// on macOS, -[NSApplication terminate:]. Call once the lifetime and
++        /// AppKit exist: RyujinxApp.OnFrameworkInitializationCompleted.
++        /// </summary>
++        public static void AttachToLifetime(IClassicDesktopStyleApplicationLifetime desktop)
++        {
++            if (!_enabled || desktop == null)
++            {
++                return;
++            }
++
++            try
++            {
++                desktop.ShutdownRequested += OnShutdownRequested;
++                desktop.Exit += OnLifetimeExit;
++                Log("probe.lifetime.attached",
++                    $"lifetime={desktop.GetType().FullName} shutdown_requested=subscribed exit=subscribed");
++            }
++            catch (Exception ex)
++            {
++                Log("probe.lifetime.attach.failed", Describe(ex));
++            }
++        }
++
++        /// <summary>
++        /// Hooks the main window (Closing with its CloseReason, key input,
++        /// activation changes). Call right after desktop.MainWindow is created.
++        /// </summary>
++        public static void AttachToWindow(Window window)
++        {
++            if (!_enabled || window == null)
++            {
++                return;
++            }
++
++            try
++            {
++                window.Closing += OnWindowClosing;
++                window.KeyDown += OnWindowKeyDown;
++                window.Activated += (_, _) => Log("window.Activated", $"title=\"{SafeTitle(window)}\"" );
++                window.Deactivated += (_, _) => Log("window.Deactivated", $"title=\"{SafeTitle(window)}\"" );
++
++                Log("probe.window.attached", $"type={window.GetType().FullName} title=\"{SafeTitle(window)}\"");
++            }
++            catch (Exception ex)
++            {
++                Log("probe.window.attach.failed", Describe(ex));
++            }
++        }
++
++        /// <summary>AppDomain.ProcessExit hook (Program's existing handler calls this first).</summary>
++        public static void OnProcessExit()
++        {
++            if (!_enabled)
++            {
++                return;
++            }
++
++            try
++            {
++                Log("appdomain.ProcessExit",
++                    $"uptime_ms={Clock.ElapsedMilliseconds} lines={_lineCount} objc_stack={ObjCStack()}");
++            }
++            catch
++            {
++            }
++        }
++
++        /// <summary>Report the value BuildAvaloniaApp().StartWithClassicDesktopLifetime() returned.</summary>
++        public static void OnAvaloniaLifetimeReturned(int exitCode)
++        {
++            if (!_enabled)
++            {
++                return;
++            }
++
++            try
++            {
++                Log("avalonia.lifetime.returned", $"exit_code={exitCode} uptime_ms={Clock.ElapsedMilliseconds}");
++            }
++            catch
++            {
++            }
++        }
++
++        // ----------------------------------------------------------------- log ---
++
++        /// <summary>Append one event line and flush it. Never throws.</summary>
++        public static void Log(string evt, string detail)
++        {
++            if (!_enabled)
++            {
++                return;
++            }
++
++            try
++            {
++                StringBuilder line = new(320);
++                line.Append(DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:ss.fffzzz", CultureInfo.InvariantCulture));
++                line.Append(" pid=").Append(_processId);
++                line.Append(" tid=").Append(Environment.CurrentManagedThreadId);
++                AppendNativeThreadId(line);
++                line.Append(" t=").Append(Clock.ElapsedMilliseconds).Append("ms");
++                line.Append(" event=").Append(evt);
++                if (!string.IsNullOrEmpty(detail))
++                {
++                    line.Append(' ').Append(detail);
++                }
++
++                // One event == one line, whatever the stack fields contain.
++                string text = line.ToString().Replace("\r", " ").Replace("\n", " | ");
++
++                lock (Gate)
++                {
++                    EnsureWriter();
++                    if (_writer != null)
++                    {
++                        _writer.WriteLine(text);
++                        _writer.Flush();
++                        _lineCount++;
++                    }
++                }
++            }
++            catch
++            {
++            }
++        }
++
++        private static void EnsureWriter()
++        {
++            if (_writer != null)
++            {
++                return;
++            }
++
++            try
++            {
++                string path = ResolveLogPath();
++                string directory = Path.GetDirectoryName(path);
++                if (!string.IsNullOrEmpty(directory))
++                {
++                    Directory.CreateDirectory(directory);
++                }
++
++                FileStream stream = new(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
++                _writer = new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true };
++            }
++            catch
++            {
++                _writer = null;
++            }
++        }
++
++        private static string ResolveLogPath()
++        {
++            if (!string.IsNullOrEmpty(_logPath))
++            {
++                return _logPath;
++            }
++
++            string explicitPath = Environment.GetEnvironmentVariable(LogPathVariable);
++            if (!string.IsNullOrWhiteSpace(explicitPath))
++            {
++                _logPath = explicitPath;
++                return _logPath;
++            }
++
++            string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
++            if (string.IsNullOrEmpty(home))
++            {
++                home = Environment.GetEnvironmentVariable("HOME") ?? "/tmp";
++            }
++
++            _logPath = Path.Combine(home, "Library", "Logs", "Ryujinx", "exitprobe.log");
++            return _logPath;
++        }
++
++        // ------------------------------------------------------------- signals ---
++
++        private static readonly PosixSignal[] HandledSignals =
++        [
++            PosixSignal.SIGTERM,
++            PosixSignal.SIGINT,
++            PosixSignal.SIGHUP,
++            PosixSignal.SIGQUIT,
++        ];
++
++        private static void RegisterSignalHandlers()
++        {
++            foreach (PosixSignal signal in HandledSignals)
++            {
++                try
++                {
++                    Signals.Add(PosixSignalRegistration.Create(signal, OnPosixSignal));
++                }
++                catch (Exception ex)
++                {
++                    Log("probe.signal.register.failed", $"signal={signal} error={Describe(ex)}");
++                }
++            }
++
++            StringBuilder names = new();
++            foreach (PosixSignalRegistration registration in Signals)
++            {
++                if (names.Length > 0)
++                {
++                    names.Append(',');
++                }
++
++                names.Append(registration.ToString());
++            }
++
++            Log("probe.signals.registered",
++                $"count={Signals.Count} expected={HandledSignals.Length} signal_numbers=SIGHUP:1,SIGINT:2,SIGQUIT:3,SIGTERM:15");
++        }
++
++        private static void OnPosixSignal(PosixSignalContext context)
++        {
++            try
++            {
++                // The probe observes only: it never sets context.Cancel, so the
++                // runtime still re-raises the default action (the process dies
++                // the same way it would without the probe). The decided value is
++                // logged so a cancelled signal can never masquerade as a clean
++                // exit in the analysis.
++                Log("posix.signal",
++                    $"signal={context.Signal} number={SignalNumber(context.Signal)} cancel={context.Cancel.ToString().ToLowerInvariant()} " +
++                    $"decision=keep-default managed_stack={ManagedStack(10)}");
++            }
++            catch
++            {
++            }
++        }
++
++        private static int SignalNumber(PosixSignal signal) => signal switch
++        {
++            PosixSignal.SIGHUP => 1,
++            PosixSignal.SIGINT => 2,
++            PosixSignal.SIGQUIT => 3,
++            PosixSignal.SIGTERM => 15,
++            _ => 0,
++        };
++
++        // ------------------------------------------------------------- avalonia ---
++
++        private static void OnShutdownRequested(object sender, ShutdownRequestedEventArgs e)
++        {
++            try
++            {
++                Log("desktop.ShutdownRequested",
++                    $"cancel={e.Cancel.ToString().ToLowerInvariant()} managed_stack={ManagedStack(16)} objc_stack={ObjCStack()}");
++            }
++            catch
++            {
++            }
++        }
++
++        private static void OnLifetimeExit(object sender, ControlledApplicationLifetimeExitEventArgs e)
++        {
++            try
++            {
++                Log("desktop.Exit", $"exit_code={e.ApplicationExitCode} uptime_ms={Clock.ElapsedMilliseconds}");
++            }
++            catch
++            {
++            }
++        }
++
++        private static void OnWindowClosing(object sender, WindowClosingEventArgs e)
++        {
++            try
++            {
++                Window window = sender as Window;
++                Log("window.Closing",
++                    $"window=\"{SafeTitle(window)}\" close_reason={e.CloseReason} is_programmatic={e.IsProgrammatic.ToString().ToLowerInvariant()} " +
++                    $"cancel={e.Cancel.ToString().ToLowerInvariant()} managed_stack={ManagedStack(18)} objc_stack={ObjCStack()}");
++            }
++            catch
++            {
++            }
++        }
++
++        private static void OnWindowKeyDown(object sender, KeyEventArgs e)
++        {
++            try
++            {
++                // The t18 clue was WindowServer delivering keyboard events to the
++                // window right before the exit: keep every key that reaches it.
++                Log("window.KeyDown", $"key={e.Key} modifiers={e.KeyModifiers} handled={e.Handled.ToString().ToLowerInvariant()}");
++            }
++            catch
++            {
++            }
++        }
++
++        private static string SafeTitle(Window window)
++        {
++            try
++            {
++                return window?.Title ?? string.Empty;
++            }
++            catch
++            {
++                return string.Empty;
++            }
++        }
++
++        // -------------------------------------------------------- frontmost log ---
++
++        private static void StartFrontmostWatch()
++        {
++            if (_watchStarted || !OperatingSystem.IsMacOS())
++            {
++                return;
++            }
++
++            try
++            {
++                Thread thread = new(WatchLoop)
++                {
++                    IsBackground = true,
++                    Name = "exit-probe-watch",
++                };
++                thread.Start();
++                _watchStarted = true;
++                Log("probe.watch.started", $"interval_ms={WatchIntervalMs} heartbeat_s={HeartbeatEveryTicks * WatchIntervalMs / 1000}");
++            }
++            catch (Exception ex)
++            {
++                Log("probe.watch.start.failed", Describe(ex));
++            }
++        }
++
++        private static void WatchLoop()
++        {
++            int ticks = 0;
++
++            while (true)
++            {
++                try
++                {
++                    Thread.Sleep(WatchIntervalMs);
++                    ticks++;
++
++                    // NSWorkspace is read on the UI thread only: the probe must
++                    // not touch AppKit from a thread AppKit never sees.
++                    if (Interlocked.CompareExchange(ref _watchQueued, 1, 0) == 0)
++                    {
++                        bool heartbeat = ticks % HeartbeatEveryTicks == 0;
++                        try
++                        {
++                            Dispatcher.UIThread.Post(() =>
++                            {
++                                try
++                                {
++                                    WatchTick(heartbeat);
++                                }
++                                finally
++                                {
++                                    Volatile.Write(ref _watchQueued, 0);
++                                }
++                            });
++                        }
++                        catch
++                        {
++                            Volatile.Write(ref _watchQueued, 0);
++                        }
++                    }
++                }
++                catch
++                {
++                    // keep watching
++                }
++            }
++        }
++
++        private static void WatchTick(bool heartbeat)
++        {
++            try
++            {
++                (string bundle, int pid) = FrontmostApplication();
++                string current = $"{bundle}({pid})";
++
++                if (!string.Equals(current, _lastFrontmost, StringComparison.Ordinal) || pid != _lastFrontmostPid)
++                {
++                    Log("probe.watch.frontmost",
++                        $"from=\"{_lastFrontmost}\" to=\"{current}\" uptime_ms={Clock.ElapsedMilliseconds}");
++                    _lastFrontmost = current;
++                    _lastFrontmostPid = pid;
++                }
++
++                if (heartbeat)
++                {
++                    long workingSet = 0;
++                    try
++                    {
++                        using Process process = Process.GetCurrentProcess();
++                        workingSet = process.WorkingSet64;
++                    }
++                    catch
++                    {
++                    }
++
++                    Log("probe.watch.heartbeat",
++                        $"frontmost=\"{current}\" uptime_ms={Clock.ElapsedMilliseconds} rss_mb={workingSet / (1024 * 1024)} " +
++                        $"threads={ThreadPool.ThreadCount} lines={_lineCount}");
++                }
++            }
++            catch
++            {
++            }
++        }
++
++        private static (string Bundle, int Pid) FrontmostApplication()
++        {
++            try
++            {
++                IntPtr workspaceClass = objc_getClass("NSWorkspace");
++                if (workspaceClass == IntPtr.Zero)
++                {
++                    return ("<no-NSWorkspace>", -1);
++                }
++
++                IntPtr workspace = objc_msgSend(workspaceClass, sel_registerName("sharedWorkspace"));
++                if (workspace == IntPtr.Zero)
++                {
++                    return ("<no-workspace>", -1);
++                }
++
++                IntPtr application = objc_msgSend(workspace, sel_registerName("frontmostApplication"));
++                if (application == IntPtr.Zero)
++                {
++                    return ("<none>", -1);
++                }
++
++                IntPtr bundleId = objc_msgSend(application, sel_registerName("bundleIdentifier"));
++                string bundle = bundleId != IntPtr.Zero ? ReadNSString(bundleId) : string.Empty;
++                IntPtr pidPointer = objc_msgSend(application, sel_registerName("processIdentifier"));
++                int pid = unchecked((int)pidPointer.ToInt64());
++
++                return (string.IsNullOrEmpty(bundle) ? "<no-bundle-id>" : bundle, pid);
++            }
++            catch (Exception ex)
++            {
++                _objcBroken = true;
++                return ($"<objc-error:{ex.GetType().Name}>", -1);
++            }
++        }
++
++        // ----------------------------------------------------------------- objc ---
++
++        private const string ObjCRuntime = "/usr/lib/libobjc.dylib";
++        private const string SystemRuntime = "/usr/lib/libSystem.B.dylib";
++
++        [DllImport(ObjCRuntime, EntryPoint = "objc_getClass", CharSet = CharSet.Ansi)]
++        private static extern IntPtr objc_getClass(string name);
++
++        [DllImport(ObjCRuntime, EntryPoint = "sel_registerName", CharSet = CharSet.Ansi)]
++        private static extern IntPtr sel_registerName(string name);
++
++        [DllImport(ObjCRuntime, EntryPoint = "objc_msgSend")]
++        private static extern IntPtr objc_msgSend(IntPtr receiver, IntPtr selector);
++
++        [DllImport(ObjCRuntime, EntryPoint = "objc_msgSend")]
++        private static extern IntPtr objc_msgSend_IntPtr(IntPtr receiver, IntPtr selector, IntPtr arg);
++
++        [DllImport(ObjCRuntime, EntryPoint = "objc_msgSend")]
++        private static extern IntPtr objc_msgSend_CStr(IntPtr receiver, IntPtr selector, string arg);
++
++        [DllImport(SystemRuntime, EntryPoint = "pthread_self")]
++        private static extern IntPtr pthread_self();
++
++        [DllImport(SystemRuntime, EntryPoint = "pthread_mach_thread_np")]
++        private static extern uint pthread_mach_thread_np(IntPtr thread);
++
++        // Note (measured, 2026-12-05 22:36): swizzling -[NSApplication terminate:]
++        // with a managed IMP was tried and rejected. The hook fires *after*
++        // Avalonia's applicationShouldTerminate: has already completed the
++        // shutdown and Program.Main has returned, so the very first managed call
++        // inside it (delegate invoke -> VSD_ResolveWorker) hits coreclr's
++        // FailFastOnAssert and turns a clean exit 0 into SIGABRT plus an .ips.
++        // That is exactly the perturbation the probe must not introduce, so
++        // attribution relies on stacks captured inside the managed handlers:
++        // desktop.ShutdownRequested / window.Closing already carry the AppKit
++        // frames (NSAppleEventManager -> _handleAEQuit -> _shouldTerminate ->
++        // AvnAppDelegate applicationShouldTerminate: -> TryShutdown).
++
++        private static string ObjCStack()
++        {
++            if (!OperatingSystem.IsMacOS() || _objcBroken)
++            {
++                return "<unavailable>";
++            }
++
++            try
++            {
++                IntPtr threadClass = objc_getClass("NSThread");
++                IntPtr stringClass = objc_getClass("NSString");
++                if (threadClass == IntPtr.Zero || stringClass == IntPtr.Zero)
++                {
++                    return "<no-NSThread>";
++                }
++
++                IntPtr symbols = objc_msgSend(threadClass, sel_registerName("callStackSymbols"));
++                if (symbols == IntPtr.Zero)
++                {
++                    return "<no-symbols>";
++                }
++
++                IntPtr separator = objc_msgSend_CStr(stringClass, sel_registerName("stringWithUTF8String:"), " | ");
++                IntPtr joined = objc_msgSend_IntPtr(symbols, sel_registerName("componentsJoinedByString:"), separator);
++
++                return joined != IntPtr.Zero ? Truncate(ReadNSString(joined), MaxFieldChars) : "<no-join>";
++            }
++            catch (Exception ex)
++            {
++                _objcBroken = true;
++                return $"<objc-error:{ex.GetType().Name}>";
++            }
++        }
++
++        private static string ReadNSString(IntPtr nsString)
++        {
++            try
++            {
++                IntPtr utf8 = objc_msgSend(nsString, sel_registerName("UTF8String"));
++                return utf8 == IntPtr.Zero ? string.Empty : Marshal.PtrToStringUTF8(utf8) ?? string.Empty;
++            }
++            catch
++            {
++                return string.Empty;
++            }
++        }
++
++        // --------------------------------------------------------------- stacks ---
++
++        private static string ManagedStack(int frames)
++        {
++            try
++            {
++                string stack = Environment.StackTrace ?? string.Empty;
++                string[] lines = stack.Split('\n');
++                StringBuilder selected = new(512);
++                int taken = 0;
++
++                foreach (string raw in lines)
++                {
++                    string line = raw.Trim();
++                    if (line.Length == 0)
++                    {
++                        continue;
++                    }
++
++                    // The probe's own frames are noise: drop them so the first
++                    // "at" entry is the real caller.
++                    if (line.StartsWith("at Ryujinx.Ava.UI.Helpers.ExitProbe", StringComparison.Ordinal))
++                    {
++                        continue;
++                    }
++
++                    if (line.StartsWith("at System.Environment.get_StackTrace", StringComparison.Ordinal) ||
++                        line.StartsWith("at System.Environment.get_StackTrace", StringComparison.OrdinalIgnoreCase))
++                    {
++                        continue;
++                    }
++
++                    if (taken >= frames)
++                    {
++                        break;
++                    }
++
++                    taken++;
++                    if (selected.Length > 0)
++                    {
++                        selected.Append(" <- ");
++                    }
++
++                    selected.Append(line);
++                }
++
++                return Truncate(selected.ToString(), MaxFieldChars);
++            }
++            catch
++            {
++                return "<unavailable>";
++            }
++        }
++
++        private static void AppendNativeThreadId(StringBuilder line)
++        {
++            try
++            {
++                uint machThread = pthread_mach_thread_np(pthread_self());
++                line.Append(" mtid=").Append(machThread);
++            }
++            catch
++            {
++                // libSystem always has it; ignore if not
++            }
++        }
++
++        // --------------------------------------------------------------- helpers ---
++
++        private static string Truncate(string value, int max)
++        {
++            if (string.IsNullOrEmpty(value))
++            {
++                return string.Empty;
++            }
++
++            return value.Length <= max ? value : value[..max] + "...<truncated>";
++        }
++
++        private static string JoinArgs(string[] args)
++        {
++            if (args == null || args.Length == 0)
++            {
++                return string.Empty;
++            }
++
++            return string.Join(' ', args);
++        }
++
++        private static string Describe(Exception ex) => $"{ex.GetType().Name}: {ex.Message}";
++
++        private static bool IsEnabledValue(string value)
++        {
++            if (string.IsNullOrWhiteSpace(value))
++            {
++                return false;
++            }
++
++            string normalized = value.Trim();
++            return normalized == "1" ||
++                   normalized.Equals("true", StringComparison.OrdinalIgnoreCase) ||
++                   normalized.Equals("yes", StringComparison.OrdinalIgnoreCase) ||
++                   normalized.Equals("on", StringComparison.OrdinalIgnoreCase);
++        }
++    }
++}
