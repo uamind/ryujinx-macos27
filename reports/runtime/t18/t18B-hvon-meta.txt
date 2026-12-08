@@ -1,0 +1,4 @@
+round=t18B-hvon hv=true max=1200 start=2026-12-05 12:45:42 cfg_hv=true
+pid=52821
+DIED rel=234 at 2026-12-05 12:49:36 exit_code=0
+still_alive_at_end=no

@@ -1,0 +1,8 @@
+round=t18C-hvoff2 hv=false pid=57344 alive_at_end=yes
+--- new ips (global) ---
+--- ryujinx log fps ---
+--- fps range ---
+n= min= max=
+--- unhandled ---
+--- cpu stats ---
+n=239 min=23.3 max=311.6 mean=147.7

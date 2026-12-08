@@ -1,0 +1,9 @@
+timestamp=2026-12-05T10:21:30+08:00
+app=/tmp/t10/Applications/Ryujinx.app
+dylib=Contents/Resources/dotnet/shared/Microsoft.NETCore.App/11.0.0/libcoreclr.dylib
+offset=0x371f9c
+bytes_before=fc6fbda9
+bytes_after=c0035fd6
+sha256_before=a639c9e75bedb4b51329b15ac944504cec9a2ef9d7075aaff7b27bfac244130c
+sha256_after=dccb5227cca01779fffd0a3efdafee0d6086d9a58ce5906d3462ea2c7544e8e5
+backup_dir=/tmp/t10/backup

@@ -1,0 +1,34 @@
+run=ctl-hvON mode=game alive_at_end=false died_at_rel=19
+--- new latest ips ---
+--- new retired ips ---
+--- newest ryujinx log ---
+Ryujinx_1.4.0_2026-12-05_09-53-02.log
+--- console.log tail ---
+00:00:10.767 |S| {Nv} ServiceNv ZcullBind: Stubbed. 
+00:00:10.871 |S| {Hid} ServiceHid ActivateTouchScreen: Stubbed. {appletResourceUserId: 1}
+00:00:10.875 |S| {Hid} ServiceHid ActiveNpadImpl: Stubbed. {appletResourceUserId: 1 ; revision: 0}
+00:00:10.879 |S| {Hid} ServiceHid SetSupportedNpadIdType: Stubbed. 9 Players: Player1,Player2,Player3,Player4,Player5,Player6,Player7,Player8,Handheld
+00:00:10.881 |S| {Hid} ServiceHid SetSupportedNpadStyleSet: Stubbed. {pid: 109 ; appletResourceUserId: 1 ; type: ProController, Handheld, JoyconPair, JoyconLeft, JoyconRight}
+00:00:10.883 |S| {Hid} ServiceHid SetSupportedNpadIdType: Stubbed. 5 Players: Player1,Player2,Player3,Player4,Handheld
+00:00:10.997 |S| {Common} ServiceAcc InitializeApplicationInfo: Stubbed. {TitleId: 72080821221203968}
+00:00:11.006 |S| {Hid} ServiceHid SetNpadHandheldActivationMode: Stubbed. {appletResourceUserId: 1 ; _npadHandheldActivationMode: Dual}
+00:00:11.158 |S| {Common} ServiceAcc CheckAvailability: Stubbed. 
+00:00:11.160 |S| {Common} ServiceAcc GetNintendoAccountUserResourceCacheForApplication: Stubbed. {NetworkServiceAccountId: 51966}
+00:00:11.162 |S| {Common} ServiceAm LockExit: Stubbed. 
+00:00:11.183 |S| {Common} ServiceAm UnlockExit: Stubbed. 
+00:00:11.187 |S| {Common} ServiceAm SetFocusHandlingMode: Stubbed. {unknownFlag1: True ; unknownFlag2: False ; unknownFlag3: True}
+00:00:11.187 |S| {Common} ServiceAm SetOutOfFocusSuspendingEnabled: Stubbed. {outOfFocusSuspendingEnabled: False}
+00:00:11.188 |S| {Common} ServiceAm SetOperationModeChangedNotification: Stubbed. {operationModeChangedNotification: True}
+00:00:11.190 |S| {Common} ServiceAm SetPerformanceModeChangedNotification: Stubbed. {performanceModeChangedNotification: True}
+00:00:11.191 |S| {Common} ServiceAm SetRestartMessageEnabled: Stubbed. {restartMessageEnabled: True}
+00:00:11.969 |I| HLE.OsThread.11 AudioRenderer AcquireSessionId: Registered new renderer (0)
+00:00:11.977 |I| HLE.OsThread.11 AudioRenderer Initialize: Initializing with REV4
+00:00:12.000 |I| AudioProcessor.Worker AudioRenderer Work: Starting audio processor
+00:00:12.001 |I| AudioRendererManager.Worker AudioRenderer SendCommands: Starting audio renderer
+00:00:12.045 |I| HLE.OsThread.11 AudioRenderer Start: Starting renderer id 0
+00:00:12.130 |I| AudioProcessor.Worker Audio EnsureAudioStreamSetup: New audio stream setup with a target sample count of 240
+00:00:13.844 |S| {Hid} ServiceHid StartSixAxisSensor: Stubbed. {appletResourceUserId: 1 ; sixAxisSensorHandle: 131075}
+00:00:13.849 |S| {Hid} ServiceHid StartSixAxisSensor: Stubbed. {appletResourceUserId: 1 ; sixAxisSensorHandle: 131331}
+--- stdout tail ---
+--- per-thread cpu at t=10 ---
+--- vmmap hypervisor hit ---

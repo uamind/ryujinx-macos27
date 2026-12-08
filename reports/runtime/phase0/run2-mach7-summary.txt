@@ -1,0 +1,37 @@
+run=run2-mach7 mode=game alive_at_end=true died_at_rel=
+--- new latest ips ---
+/Users/crymang/Library/Logs/DiagnosticReports/bash-2026-12-05-095920.ips
+/Users/crymang/Library/Logs/DiagnosticReports/dotnet-2026-12-05-095706.ips
+/Users/crymang/Library/Logs/DiagnosticReports/dotnet-2026-12-05-095722.000.ips
+/Users/crymang/Library/Logs/DiagnosticReports/dotnet-2026-12-05-095753.ips
+/Users/crymang/Library/Logs/DiagnosticReports/dotnet-2026-12-05-095827.ips
+/Users/crymang/Library/Logs/DiagnosticReports/dotnet-2026-12-05-095908.ips
+/Users/crymang/Library/Logs/DiagnosticReports/dotnet-2026-12-05-095943.ips
+/Users/crymang/Library/Logs/DiagnosticReports/gtimeout-2026-12-05-095431.ips
+/Users/crymang/Library/Logs/DiagnosticReports/gtimeout-2026-12-05-095432.ips
+/Users/crymang/Library/Logs/DiagnosticReports/gtimeout-2026-12-05-095433.ips
+/Users/crymang/Library/Logs/DiagnosticReports/gtimeout-2026-12-05-095722.ips
+/Users/crymang/Library/Logs/DiagnosticReports/gtimeout-2026-12-05-095826.ips
+/Users/crymang/Library/Logs/DiagnosticReports/pg_dbg-2026-12-05-095819.ips
+/Users/crymang/Library/Logs/DiagnosticReports/pg_dbg-2026-12-05-095834.0002.ips
+/Users/crymang/Library/Logs/DiagnosticReports/probe_guard_ent-2026-12-05-095618.ips
+/Users/crymang/Library/Logs/DiagnosticReports/repro-2026-12-05-095431.000.ips
+/Users/crymang/Library/Logs/DiagnosticReports/repro-2026-12-05-095432.000.ips
+/Users/crymang/Library/Logs/DiagnosticReports/repro-2026-12-05-095433.000.ips
+--- new retired ips ---
+/Users/crymang/Library/Logs/DiagnosticReports/Retired/pg_gta-2026-12-05-095818.ips
+/Users/crymang/Library/Logs/DiagnosticReports/Retired/pg_gta-2026-12-05-095834.ips
+/Users/crymang/Library/Logs/DiagnosticReports/Retired/pg_hv-2026-12-05-095820.ips
+/Users/crymang/Library/Logs/DiagnosticReports/Retired/pg_hv-2026-12-05-095834.000.ips
+/Users/crymang/Library/Logs/DiagnosticReports/Retired/probe_guard-2026-12-05-095500.ips
+/Users/crymang/Library/Logs/DiagnosticReports/Retired/probe_guard-2026-12-05-095501.ips
+/Users/crymang/Library/Logs/DiagnosticReports/Retired/probe_guard-2026-12-05-095502.ips
+/Users/crymang/Library/Logs/DiagnosticReports/Retired/probe_guard-2026-12-05-095545.ips
+/Users/crymang/Library/Logs/DiagnosticReports/Retired/probe_suspend-2026-12-05-095645.ips
+/Users/crymang/Library/Logs/DiagnosticReports/Retired/probe_suspend-2026-12-05-095800.ips
+--- newest ryujinx log ---
+Ryujinx_1.4.0_2026-12-05_09-54-19.log
+--- console.log tail ---
+--- stdout tail ---
+--- per-thread cpu at t=10 ---
+--- vmmap hypervisor hit ---

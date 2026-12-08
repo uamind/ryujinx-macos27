@@ -1,0 +1,6 @@
+/Users/crymang/Library/Logs/DiagnosticReports/chrome_crashpad_handler-2026-12-05-120623.000.ips
+/Users/crymang/Library/Logs/DiagnosticReports/defaults-2026-12-05-114756.ips
+/Users/crymang/Library/Logs/DiagnosticReports/dotnet-2026-12-05-115150.ips
+/Users/crymang/Library/Logs/DiagnosticReports/dotnet-2026-12-05-115216.ips
+/Users/crymang/Library/Logs/DiagnosticReports/probe_x86-2026-12-05-120623.ips
+/Users/crymang/Library/Logs/DiagnosticReports/Ryujinx-2026-12-05-115300.ips

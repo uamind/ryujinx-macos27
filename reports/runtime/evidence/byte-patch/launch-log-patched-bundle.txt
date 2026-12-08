@@ -1,0 +1,54 @@
+00:00:00.469 |I| Configuration LogValueChange: ResScale set to: 1
+00:00:00.471 |I| Configuration LogValueChange: ResScaleCustom set to: 1
+00:00:00.471 |I| Configuration LogValueChange: MaxAnisotropy set to: -1
+00:00:00.473 |I| Configuration LogValueChange: AspectRatio set to: Fixed16x9
+00:00:00.479 |I| Configuration LogValueChange: PreferredGpu set to: 0x106B_0x1B030207
+00:00:00.482 |I| Configuration LogValueChange: ScalingFilterLevel set to: 80
+00:00:00.484 |I| Configuration LogValueChange: CustomVSyncInterval set to: 120
+00:00:00.484 |I| Configuration LogValueChange: EnableShaderCache set to: True
+00:00:00.484 |I| Configuration LogValueChange: EnableMacroHLE set to: True
+00:00:00.485 |I| Configuration LogValueChange: Language set to: SimplifiedChinese
+00:00:00.487 |I| Configuration LogValueChange: Region set to: China
+00:00:00.487 |I| Configuration LogValueChange: TimeZone set to: UTC
+00:00:00.489 |I| Configuration LogValueChange: SystemTimeOffset set to: -368
+00:00:00.489 |I| Configuration LogValueChange: MatchSystemTime set to: True
+00:00:00.489 |I| Configuration LogValueChange: EnableDockedMode set to: True
+00:00:00.489 |I| Configuration LogValueChange: EnablePtc set to: True
+00:00:00.489 |I| Configuration LogValueChange: TickScalar set to: 50
+00:00:00.489 |I| Configuration LogValueChange: EnableFsIntegrityChecks set to: True
+00:00:00.492 |I| Configuration LogValueChange: AudioBackend set to: SDL3
+00:00:00.492 |I| Configuration LogValueChange: AudioVolume set to: 1
+00:00:00.494 |I| Configuration LogValueChange: MemoryManagerMode set to: HostMappedUnsafe
+00:00:00.500 |I| Configuration LogValueChange: LdnPassphrase set to: 
+00:00:00.500 |I| Configuration LogValueChange: LdnServer set to: 
+00:00:00.502 |I| Configuration LogValueChange: GdbStubPort set to: 55555
+00:00:00.536 |N| Application PrintSplash:    ___                 __    _              
+00:00:00.536 |N| Application PrintSplash:   / _ \  __ __ __ __  / /   (_)  ___   ___ _
+00:00:00.536 |N| Application PrintSplash:  / , _/ / // // // / / _ \ / /  / _ \ / _ `/
+00:00:00.536 |N| Application PrintSplash: /_/|_|  \_, / \_,_/ /_.__//_/  /_//_/ \_, / 
+00:00:00.536 |N| Application PrintSplash:        /___/                         /___/  
+00:00:00.536 |N| Application PrintSystemInfo: Ryujinx Version: 1.4.0
+00:00:00.536 |N| Application PrintSystemInfo: .NET Runtime: .NET 11.0.0
+00:00:00.546 |N| Application PrintSystemInfo: Operating System: macOS 27.3.0 (26C5035r) (Arm64)
+00:00:00.546 |N| Application PrintSystemInfo: CPU: Apple M1 Pro ; 10 logical
+00:00:00.547 |N| Application PrintSystemInfo: RAM: Total 16 GiB ; Available 3.3 GiB
+00:00:00.549 |N| Application PrintSystemInfo: Logs Enabled: Info, Warning, Error, Guest, Stub
+00:00:00.549 |N| Application PrintSystemInfo: Launch Mode: UserProfile
+00:00:05.919 |I| Application QueryLatestAsync: Checking for updates from: https://update.ryujinx.app/latest/query?os=mac&arch=arm64&rc=stable
+00:00:06.549 |W| GUI.ApplicationLibraryThread Application GetApplicationFromNsp: Encountered an error while trying to load applications from file '/Volumes/Ventoy/Games/DRAGON BALL Sparking! ZERO/DLC/DRAGON BALL Sparking! ZERO [010035f02207900B][v0][DLC 11].nsp': LibHac.Common.HorizonResultException: ResultFsOutOfRange (2002-3005)
+   at LibHac.Common.ThrowHelper.ThrowResult(Result result)
+   at LibHac.Tools.FsSystem.NcaUtils.NcaHeader.DecryptHeader(KeySet keySet, IStorage storage)
+   at Ryujinx.Ava.Systems.AppLibrary.ApplicationLibrary.GetApplicationFromNsp(PartitionFileSystem pfs, String filePath) in /workspace/projects/Ryubing/src/Ryujinx/Systems/AppLibrary/ApplicationLibrary.cs:line 219
+00:00:06.556 |W| GUI.ApplicationLibraryThread Application GetApplicationFromNsp: Encountered an error while trying to load applications from file '/Volumes/Ventoy/Games/DRAGON BALL Sparking! ZERO/DLC/DRAGON BALL Sparking! ZERO [010035f022079009][v0][DLC 9].nsp': LibHac.Common.HorizonResultException: ResultFsOutOfRange (2002-3005)
+   at LibHac.Common.ThrowHelper.ThrowResult(Result result)
+   at LibHac.Tools.FsSystem.NcaUtils.NcaHeader.DecryptHeader(KeySet keySet, IStorage storage)
+   at Ryujinx.Ava.Systems.AppLibrary.ApplicationLibrary.GetApplicationFromNsp(PartitionFileSystem pfs, String filePath) in /workspace/projects/Ryubing/src/Ryujinx/Systems/AppLibrary/ApplicationLibrary.cs:line 219
+00:00:06.557 |W| GUI.ApplicationLibraryThread Application GetApplicationFromNsp: Encountered an error while trying to load applications from file '/Volumes/Ventoy/Games/DRAGON BALL Sparking! ZERO/DLC/DRAGON BALL Sparking! ZERO [010035f02207900C][v0][DLC 12].nsp': LibHac.Common.HorizonResultException: ResultFsOutOfRange (2002-3005)
+   at LibHac.Common.ThrowHelper.ThrowResult(Result result)
+   at LibHac.Tools.FsSystem.NcaUtils.NcaHeader.DecryptHeader(KeySet keySet, IStorage storage)
+   at Ryujinx.Ava.Systems.AppLibrary.ApplicationLibrary.GetApplicationFromNsp(PartitionFileSystem pfs, String filePath) in /workspace/projects/Ryubing/src/Ryujinx/Systems/AppLibrary/ApplicationLibrary.cs:line 219
+00:00:06.560 |W| GUI.ApplicationLibraryThread Application GetApplicationFromNsp: Encountered an error while trying to load applications from file '/Volumes/Ventoy/Games/DRAGON BALL Sparking! ZERO/DLC/DRAGON BALL Sparking! ZERO [010035f02207900A][v0][DLC 10].nsp': LibHac.Common.HorizonResultException: ResultFsOutOfRange (2002-3005)
+   at LibHac.Common.ThrowHelper.ThrowResult(Result result)
+   at LibHac.Tools.FsSystem.NcaUtils.NcaHeader.DecryptHeader(KeySet keySet, IStorage storage)
+   at Ryujinx.Ava.Systems.AppLibrary.ApplicationLibrary.GetApplicationFromNsp(PartitionFileSystem pfs, String filePath) in /workspace/projects/Ryubing/src/Ryujinx/Systems/AppLibrary/ApplicationLibrary.cs:line 219
+00:00:07.605 |I| Application BeginUpdateAsync: Up to date.

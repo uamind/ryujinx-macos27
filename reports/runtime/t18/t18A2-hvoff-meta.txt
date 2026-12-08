@@ -1,0 +1,4 @@
+round=t18A2-hvoff hv=false max=1800 start=2026-12-05 12:20:34 cfg_hv=false
+pid=35769
+DIED rel=35 at 2026-12-05 12:21:09 exit_code=0
+still_alive_at_end=no
