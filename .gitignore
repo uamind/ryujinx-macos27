@@ -1,0 +1,12 @@
+# 构建产物与打包输出
+build/
+artifacts/
+*.app
+
+# 运行时证据：体积大、可复现，留在工作副本不入库
+reports/runtime/phase0/shots/
+
+# 系统与日志副产物
+*.ips
+*.log
+.DS_Store
