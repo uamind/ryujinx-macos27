@@ -10,3 +10,6 @@ reports/runtime/phase0/shots/
 *.ips
 *.log
 .DS_Store
+
+# 会话工具状态（DSH 团队归档）
+.agent-teams/
