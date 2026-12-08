@@ -1,0 +1,37 @@
+# 2026-12-08 决定性验证：源码载荷 + 补丁 coreclr，TotK 20 分钟
+# 源日志：Ryujinx_1.0.0-dirty+6639e2de53d2fbd4666ce26fb086723a34d2f702_2026-12-08_09-42-14.log  大小 39341 B
+# 软件版本串：1.0.0-dirty+6639e2de53d2fbd4666ce26fb086723a34d2f702_2026-12-08_09-42-14
+
+## 启动与加载
+41:00:00:00.437 |N| Application LoadGuestApplication: Using Firmware Version: 22.5.0
+42:00:00:00.437 |N| Application LoadGuestApplication: Loading content archive from '/Volumes/Ventoy/Games/Zelda of the Kingdom/TOTK [0100F2C0115B6000][v0].xci'.
+43:00:00:00.437 |I| Application LoadGuestApplication: Loading as XCI.
+46:00:00:00.490 |I| Loader Load: Loading rtld...
+49:00:00:00.500 |I| Loader Load: Loading main...
+60:00:00:00.816 |I| Loader Load: Loading subsdk0...
+64:00:00:00.833 |I| Loader Load: Loading sdk...
+283:00:00:01.860 |N| GUI.RenderThread Gpu PrintGpuInformation: Apple M1 Pro (Vulkan v1.2.350, Driver: Apple 1.4.2)
+284:00:00:01.861 |N| GUI.RenderThread Gpu PrintGpuInformation: GPU Memory: 16384 MiB
+285:00:00:01.882 |I| GPU.MainThread Gpu LoadShaders: Loading 3913 shaders from the cache...
+303:00:10:25.319 |I| GPU.MainThread Gpu LoadShaders: Shader cache loaded.
+
+## 游玩推进（末段）
+610:    "EventInfo": "Dm_OP_0039",
+614:00:17:12.943 |S| {Common} ServiceAm SetIdleTimeDetectionExtension: Stubbed. {idleTimeDetectionExtension: 1}
+615:00:18:31.544 |S| {Common} ServiceAm SetIdleTimeDetectionExtension: Stubbed. {idleTimeDetectionExtension: 0}
+626:    "PlayDataUniqueID": 1503954357,
+627:    "EventInfo": "Dm_OP_0039",
+631:00:18:31.701 |S| {Common} ServiceAm SetIdleTimeDetectionExtension: Stubbed. {idleTimeDetectionExtension: 1}
+632:00:19:50.227 |S| {Common} ServiceAm SetIdleTimeDetectionExtension: Stubbed. {idleTimeDetectionExtension: 0}
+643:    "PlayDataUniqueID": 1503954357,
+644:    "EventInfo": "Dm_OP_0039",
+648:00:19:50.366 |S| {Common} ServiceAm SetIdleTimeDetectionExtension: Stubbed. {idleTimeDetectionExtension: 1}
+
+## 异常与守卫（期望为空）
+0
+
+## 尾部
+    "system_report_tag": 2175206328
+}
+
+00:19:50.366 |S| {Common} ServiceAm SetIdleTimeDetectionExtension: Stubbed. {idleTimeDetectionExtension: 1}
