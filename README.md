@@ -7,6 +7,8 @@ macOS 27（`26C5035r` / Apple M1 Pro / arm64）上让 Ryujinx 重新可用：**�
 > **接手先读**：[STATUS.md](STATUS.md)（唯一权威状态）→ 本 README → [scripts/README.md](scripts/README.md)（打包脚本手册）→ [docs/plan/PLAN-unclosed-2026-12-05.md](docs/plan/PLAN-unclosed-2026-12-05.md) 的执行记录。
 >
 > 历史：本仓库 2026-12-07 从 `~/Works/temp` 迁入；文档内出现的 `/Users/crymang/Works/temp/...` 一律等价于仓库根。
+>
+> ⚠️ **使用前先读 [DISCLAIMER.md](DISCLAIMER.md)**：本仓库不含游戏、ROM、密钥与模拟器二进制；只在合法拥有的游戏与自 dump 密钥下使用；按现状提供，无担保。
 
 ## 结论速览
 
@@ -187,3 +189,9 @@ test -d artifacts/verified/Ryujinx.app && \
 - 产物写在仓库内（`artifacts/`、`reports/`）或家目录备份，**不要放 `/tmp`**（该目录已被系统清理丢失过交付物）。
 - 不改 `/Applications/Ryujinx.app`，除非明确要求安装；改动前先备份 + `codesign --verify --deep --strict`。
 - 详细工程约定见 [AGENTS.md](AGENTS.md)：路径纪律、工具链、验收口径、测试隔离。
+
+## 许可证与免责声明
+
+- 本仓库原创内容（文档、脚本、取证数据）采用 **MIT 许可证**，见 [LICENSE](LICENSE)。
+- `patches/` 中的补丁是对 MIT 许可上游源码（dotnet/runtime `v11.0.0`、Ryujinx/Canary `12f681a`）的衍生修改，同样适用其上游许可证；随包分发的 `THIRDPARTY.md` 列出全部第三方组件。
+- **本仓库不包含任何游戏、ROM、密钥或模拟器二进制**；仅用于合法拥有的游戏与自 dump 密钥。完整条款见 **[DISCLAIMER.md](DISCLAIMER.md)**。
